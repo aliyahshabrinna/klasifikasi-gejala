@@ -1,0 +1,7 @@
+flask
+pandas
+numpy
+scikit-learn==1.10.0
+joblib
+matplotlib
+gunicorn; sys_platform != "win32"

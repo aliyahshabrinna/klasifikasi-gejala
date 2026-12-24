@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klasifikasi Gejala (Edukasi)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--m:#A4161A;--t:#1A1F26;--a:#5C6570;--g:#E3E6EA}
+*{box-sizing:border-box}body{margin:0;background:#F6F7F8;color:var(--t);font:16px/1.5 'IBM Plex Sans',sans-serif;border-top:4px solid var(--m)}
+header{background:#fff;padding:20px max(24px,calc(50% - 640px));display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-weight:600;font-size:18px}
+nav a{margin-left:28px;color:var(--a);text-decoration:none;font-size:14px;font-weight:400}nav a.aktif{color:var(--m);font-weight:600}
+main{max-width:1328px;margin:auto;padding:20px 24px}
+.kartu{background:#fff;border:1px solid var(--g);border-radius:6px;padding:24px;margin-bottom:20px}
+.catatan{padding:12px 16px;font-size:14px}h2{font-size:20px;margin:0 0 14px}h3{font-size:13px;color:var(--a);margin:18px 0 8px}
+.dua{display:grid;grid-template-columns:7fr 5fr;gap:24px;align-items:start}.kanan{position:sticky;top:16px}
+.cek{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:15px}input[type=checkbox]{accent-color:var(--m);width:17px;height:17px;vertical-align:-3px;margin-right:8px}
+#cari{width:100%;padding:12px 14px;border:1px solid var(--g);border-radius:6px;font:inherit}
+button{width:100%;padding:14px;background:var(--m);color:#fff;border:0;border-radius:6px;font:600 16px 'IBM Plex Sans',sans-serif;cursor:pointer}
+.kecil{font-size:13px;color:var(--a)}.warn{background:#FBEDED;color:var(--m);padding:12px 16px;border-radius:6px;font-size:14px}
+.utama{font-size:30px;font-weight:600}.persen{font-size:44px;font-weight:600;color:var(--m)}
+.baris{display:flex;justify-content:space-between;margin-top:14px}.bar{height:6px;background:var(--g);border-radius:3px}.bar i{display:block;height:100%;background:var(--m);border-radius:3px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:14px 8px;border-bottom:1px solid var(--g)}th{font-size:13px;color:var(--a)}
+@media(max-width:800px){.dua,.cek{grid-template-columns:1fr}.kanan{position:static}}
+</style></head><body>
+<header><span>Klasifikasi Kondisi Berdasarkan Gejala</span><nav>
+{% for url,id,label in [('/','klasifikasi','Klasifikasi'),('/kinerja','kinerja','Kinerja Model'),('/tentang','tentang','Tentang')] %}<a href="{{url}}" class="{{'aktif' if hal==id}}">{{label}}</a>{% endfor %}</nav></header>
+<main>
+<div class="kartu catatan">Prototipe edukasi, bukan alat diagnosis medis. Dalam keadaan darurat segera ke IGD atau hubungi 119.</div>
+{% if hal=='klasifikasi' %}
+<form method="post" class="dua">
+ <section class="kartu"><h2>Pilih gejala</h2><input id="cari" type="search" placeholder="Cari gejala…">
+ {% for judul,isi in kelompok.items() %}<div class="grup"><h3>{{judul}}</h3><div class="cek">
+  {% for k,v in isi %}<label><input type="checkbox" name="g" value="{{k}}" {{'checked' if k in pilih}}>{{v}}</label>{% endfor %}</div></div>{% endfor %}
+ </section>
+ <section class="kartu kanan"><h2>Gejala terpilih (<span id="n">{{pilih|length}}</span>)</h2>
+  <p class="kecil" id="daftar"></p><button>Klasifikasikan</button>
+  {% if peringatan %}<p class="warn">{{peringatan}}</p>{% endif %}
+  {% if hasil %}<h3>Kelas paling mirip</h3><div class="utama">{{hasil[0][0]}}</div><div class="persen">{{'%.1f'|format(hasil[0][1])}}%</div><div class="bar"><i style="width:{{hasil[0][1]}}%"></i></div>
+   {% for n,s in hasil[1:] %}<div class="baris"><span>{{n}}</span><b>{{'%.1f'|format(s)}}%</b></div><div class="bar"><i style="width:{{s}}%"></i></div>{% endfor %}
+   {% if hasil[0][1]<50 %}<p class="warn">Skor rendah: model tidak yakin.</p>{% endif %}
+   <p class="kecil">Skor adalah keluaran model, bukan peluang medis bahwa Anda sakit.</p>{% endif %}
+ </section>
+</form>
+<script>
+const kotak=[...document.querySelectorAll('input[name=g]')];
+function ringkas(){const p=kotak.filter(c=>c.checked);n.textContent=p.length;daftar.textContent=p.map(c=>c.parentNode.textContent.trim()).join(', ')||'Belum ada gejala dipilih.'}
+kotak.forEach(c=>c.onchange=ringkas);ringkas();
+cari.oninput=()=>{const q=cari.value.toLowerCase();kotak.forEach(c=>c.parentNode.hidden=!c.parentNode.textContent.toLowerCase().includes(q));document.querySelectorAll('.grup').forEach(g=>g.hidden=![...g.querySelectorAll('label')].some(l=>!l.hidden))};
+cari.onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+</script>
+{% elif hal=='kinerja' %}
+<section class="kartu" style="overflow-x:auto"><h2>Perbandingan model</h2><table><tr>{% for h in ['Model','Cross-validation','Akurasi','Precision','Recall','F1','Gejala separuh'] %}<th>{{h}}</th>{% endfor %}</tr>
+{% for n,r in M.results.items() %}<tr><td>{{n}}{{' (dipakai)' if n==terpakai}}</td>{% for k in ['cv','accuracy','precision','recall','f1','gejala_separuh'] %}<td>{{'%.1f'|format(r[k]*100)}}%</td>{% endfor %}</tr>{% endfor %}</table></section>
+<section class="kartu"><h2>Cara membaca hasil</h2><p>Data uji hanya {{M.uji}} baris untuk {{M.info.kelas}} kelas. Skor tinggi mencerminkan pola dataset yang sangat teratur, bukan akurasi pada pasien nyata.</p><img src="/matrix.png" alt="Confusion matrix" style="max-width:100%"></section>
+{% else %}
+<section class="kartu"><h2>Tentang prototipe</h2><p>Proyek UAS mata kuliah Kecerdasan Buatan untuk membantu memahami cara model mengklasifikasikan data gejala. Tidak dibuat untuk mendiagnosis penyakit.</p></section>
+<section class="kartu"><h2>Cara kerja</h2><ol><li>Pengguna memilih minimal 3 gejala.</li><li>Gejala diubah menjadi nilai 0 atau 1.</li><li>Model {{terpakai}} menghitung skor tiap kelas.</li><li>Tiga kelas dengan skor tertinggi ditampilkan.</li></ol></section>
+<section class="kartu"><h2>Data dan metode</h2><p>Sumber: Kaggle, Disease Prediction Using Machine Learning (kaushil268). {{M.info.baris_awal}} baris, {{M.info.baris_unik}} baris unik, {{M.info.gejala}} gejala, {{M.info.kelas}} kelas. Model dibandingkan: Bernoulli Naive Bayes dan Random Forest.</p></section>
+<section class="kartu"><h2>Keterbatasan</h2><p>Data uji sedikit, polanya sangat teratur, dan belum divalidasi oleh tenaga medis atau pada pasien nyata.</p></section>
+<section class="kartu"><h2>Tim pengembang</h2><p>Adinda Balqis Ramadhani — 12450121344<br>Aliyah Fitri Shabrina — 12450121212<br>Idzni Tri Nabila — 12450121312<br>Suci Handayani — 12450120917</p></section>
+{% endif %}
+</main></body></html>
